@@ -13,4 +13,4 @@ Naka-setup na si Overleaf paper. Nakalaag na si title page ta sa project title(D
 ## Ano na ang Plano (inda)?
 1. I-pull na nindo ini sa VS Code para igwa na kamo kan backup kan lumang code (`legacy`), su tulong interfaces (`src/contracts`), asin mga models (`src/model`: `CourseItem`, `UniversityEntity`, `RegularUndergrad`, `GraduateStudent`, `InternationalExchangeStudent`, `TeachingAssistant`, `ExternalAuditor`).
 2. Bukai na sana si shared Overleaf project para mahiling nindo si layout kan paper.
-3. Tapos na gabos si 5 role classes sa `model` (`RegularUndergrad` (Done), `GraduateStudent` (Done), `InternationalExchangeStudent` (Done), `TeachingAssistant` (Done), `ExternalAuditor` (Done)). Sunod ay gigibuhon ta na si `Main.java` sa `src/controller` (dae pa yan mahihiling sa GitHub ta mayo pa laman su folder). (AI na sana kung ano sunod HAHAHAA)
+3. Tapos na gabos si 5 role classes sa `model` (`RegularUndergrad` (Done), `GraduateStudent` (Done), `InternationalExchangeStudent` (Done), `TeachingAssistant` (Done), `ExternalAuditor` (Done)). Sunod ay gigibuhon ta na si `Main.java` sa `src/controller` (dae pa yan mahihiling sa GitHub ta mayo pa laman su folder). 
