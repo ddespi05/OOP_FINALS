@@ -1,4 +1,4 @@
-﻿package contracts;
+package contracts;
 
 public interface GrantEligible {
     void applyGrant(double amount);
