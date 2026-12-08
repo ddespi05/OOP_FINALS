@@ -1,0 +1,65 @@
+\section{Object-Oriented Methodology}
+
+This section outlines the process used to move from the legacy file to the final system. The work followed six phases, each producing an artifact
+that the next phase consumed. \todo{adjust phase dates and member assignments to match what the group actually did, and mention the teammate's earlier \texttt{src/} refactor if it influenced the design}
+
+\subsection{Phase 1 -- Legacy Audit and Behavior Baseline}
+\begin{enumerate}[nosep]
+  \item Read the problem description and extracted the five diagnosed problems (fat interface, no encapsulation, duplication, rigid conditionals/casts, monolithic file).
+  \item Traced every menu option through the legacy code and recorded the exact rules per role (Table~\ref{tab:legacy-rules}).
+  \item Located crash points (three blind casts, unchecked \texttt{parseInt}/\texttt{parseDouble}, unchecked \texttt{get(idx)}) and the accounting defects listed in Section~1 (P6).
+  \item Backed up the original file under \texttt{legacy/} so that behavior can always be compared against it.
+\end{enumerate}
+
+\subsection{Phase 2 -- Domain Analysis}
+Responsibilities were grouped by \emph{who needs them}: identity (everyone), course taking and billing (all five), percentage discount (three roles), flat grant (graduate only),
+payroll stipend (TA only), thesis topic (graduate only), visa (exchange only). This grouping produced the capability interfaces and showed which behavior is shared (base class)
+versus which is role-specific (subclass).
+
+\subsection{Phase 3 -- Topology Design and Decision}
+Two topologies from the specification were compared: (a) IS-A/CAN-DO hierarchy and (b) Composition/Strategy. Criteria were duplication removed, amount of code touched when a new role is added,
+and coupling. The group selected (a) with composition for ledger and enrollments, and documented why Strategy was rejected (Section~2.4). UML use case and class diagrams were drawn \emph{before} coding.
+
+\subsection{Phase 4 -- Incremental Implementation}
+The project was built inside-out so that each layer compiled and could be checked before the next depended on it:
+\begin{enumerate}[nosep]
+  \item \texttt{exception} and \texttt{capability}: the exception type and the segregated interfaces.
+  \item \texttt{model} helpers: \texttt{Validation}, \texttt{Money}, \texttt{FeeSchedule}, \texttt{Enrollment}, \texttt{BillingLedger}.
+  \item \texttt{model} hierarchy: \texttt{Person}, \texttt{CourseParticipant}, then the five roles one by one.
+  \item \texttt{service}: \texttt{UniversityRegistry} and the \texttt{PersonType} factory.
+  \item \texttt{ui}: \texttt{ConsoleIO}, then \texttt{UniversityConsole} with the command map, and finally \texttt{Main} with the five seeded records from the legacy program.
+\end{enumerate}
+
+\subsection{Phase 5 -- Verification}
+\begin{itemize}[nosep]
+  \item A dependency-free \texttt{SmokeTest} class (no external libraries, as required) runs 26 checks covering each role's billing formula, unit caps, visa gating, clearance, duplicate rejection, and each legacy defect that was fixed.
+  \item Scripted console sessions were piped into the program to exercise every menu option, invalid indexes, wrong-role updates, non-numeric input, negative payments, blank fields, and end-of-input.
+  \item The code was compiled with \texttt{-Xlint:all} and produced no warnings.
+\end{itemize}
+
+\subsection{Phase 6 -- Documentation and Repository Organization}
+The repository was organized (Appendix~B), a README with the class diagram and the list of deliberate behavior changes was written, and this manuscript was produced from the final code so that every diagram matches the implementation.
+
+\subsection{Deliberate Behavior Changes}
+Strictly preserving every legacy quirk would also preserve its bugs. Table~\ref{tab:changes} lists each place where the new system intentionally differs from the old one.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l X X@{}}
+\toprule
+\textbf{Area} & \textbf{Legacy behavior} & \textbf{Refactored behavior} \\
+\midrule
+Drop course & Subtracts a fixed 3 units (2 classes); others never adjust & Units stored with each course, so the exact amount is removed \\
+Re-assessment & Balance overwritten, payments lost & Balance $=$ assessed $-$ paid; payments persist \\
+Exchange/Auditor discount & Lost on the re-assessment after applying & Rate stored and applied on every assessment \\
+Payment validation & Only 2 of 5 roles & All roles reject non-positive or non-finite amounts \\
+Clearance & Stale \texttt{cleared} flag after a hold & Recomputed on every check \\
+TA ledger & Stipend and tuition mixed in one calculation; can go negative & Stipend is a separate capability; ``one month of stipend offsets tuition'' is an explicit rule; charge floors at 0 \\
+Course matching & \texttt{startsWith} & Exact, case-insensitive match; duplicates rejected \\
+Input handling & Crashes on bad index, wrong type, or non-numeric text & Message shown, menu continues \\
+Currency display & \texttt{PHP 13500.0} & \texttt{PHP 13500.00} \\
+\bottomrule
+\end{tabularx}
+\caption{Intentional differences between legacy and refactored behavior.}
+\label{tab:changes}
+\end{table}

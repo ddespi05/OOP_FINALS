@@ -1,0 +1,94 @@
+\section{System Assessment \& Refactoring Objectives}
+
+\subsection{Context of the Original Codebase}
+The university's Registrar and Finance Offices rely on a console-based Java application,
+\texttt{UniversityLegacySystem.java}, to register people, enroll them in courses, assess tuition,
+apply grants and stipends, collect payments, and approve exam clearance. The program is
+interactive: it loops over a numbered menu (options 1--7 and 0 to exit) until the administrator quits.
+Five kinds of people are managed: \texttt{RegularUndergrad}, \texttt{GraduateStudent},
+\texttt{InternationalExchangeStudent}, \texttt{TeachingAssistant}, and \texttt{ExternalAuditor}.
+All of them, together with one interface and the controller, live in a single file of about 580 lines.
+
+\subsection{What the System Does}
+Table~\ref{tab:legacy-rules} summarizes the business rules hidden inside the five legacy classes.
+These rules are the behavior the refactoring must preserve.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l X X X@{}}
+\toprule
+\textbf{Role} & \textbf{Unit limit / enrollment gate} & \textbf{Charges} & \textbf{Aid and clearance} \\
+\midrule
+Undergraduate & 24 units maximum & PHP 1,500/unit + PHP 4,500 misc.\ fee & Percentage discount; cleared when balance $\le 0$ \\
+Graduate & 12 units maximum & PHP 2,800/unit + PHP 6,000 lab/library & Flat research grant (PHP); cleared when balance $\le 0$ \\
+Exchange & Visa must be ACTIVE & PHP 5,000 admin + PHP 7,500 surcharge (no per-unit fee) & Percentage MOU discount on surcharge; clearance needs paid balance \emph{and} ACTIVE visa \\
+Teaching Assistant & No limit & Graduate rates, minus one month of stipend & Stipend raise by percentage; cleared when balance $\le 0$ \\
+External Auditor & Audit only, no units & PHP 2,000 per audited course & Percentage discount; campus pass ACTIVE/SUSPENDED \\
+\bottomrule
+\end{tabularx}
+\caption{Business rules embedded in the legacy classes.}
+\label{tab:legacy-rules}
+\end{table}
+
+\subsection{Architectural Problems Found (Legacy Audit)}
+\paragraph{P1. Bloated (``fat'') interface.}
+All five classes implement \texttt{UniversityEntityOperations}, an eight-method interface that mixes academic registration,
+tuition billing, payroll, and records. Classes are forced into awkward implementations: the Teaching Assistant's single
+\texttt{calculateTuitionOrStipend()} conflates tuition owed with salary, and \texttt{applyScholarshipOrGrant(double)}
+means a \emph{percentage discount} in three classes, a \emph{flat PHP amount} in \texttt{GraduateStudent}, and a \emph{percentage payroll raise}
+in \texttt{TeachingAssistant}. The caller must remember which meaning applies (the controller even prints a different prompt using \texttt{instanceof}).
+
+\paragraph{P2. No encapsulation.}
+Every field (\texttt{id}, \texttt{fullName}, \texttt{balance}, \texttt{visaStatus}, \texttt{monthlyStipend}, \ldots) is \texttt{public}.
+Controller code mutates state directly (e.g., \texttt{grad.thesisTopic = scanner.nextLine()}), so nothing can be validated.
+
+\paragraph{P3. Code duplication.}
+Fields and the methods \texttt{enrollCourse()}, \texttt{dropCourse()}, \texttt{processPayment()}, and \texttt{approveClearance()}
+are copy-pasted across classes with small variations. A fix in one copy is silently missing from the others.
+
+\paragraph{P4. Rigid conditionals and unsafe downcasting.}
+The controller is a long \texttt{if/else if} chain, and Option~7 performs blind casts:
+\begin{lstlisting}
+GraduateStudent grad = (GraduateStudent) target;               // throws ClassCastException
+InternationalExchangeStudent ex = (InternationalExchangeStudent) target;
+TeachingAssistant ta = (TeachingAssistant) target;
+\end{lstlisting}
+Choosing the wrong record index crashes the program. Option~7 also calls \texttt{database.get(idx)} with no bounds check,
+and every \texttt{Integer.parseInt}/\texttt{Double.parseDouble} call crashes on non-numeric input.
+
+\paragraph{P5. Monolithic file structure.}
+Interface, domain models, and controller are in one file, so nothing can be reused, tested, or reviewed independently.
+
+\paragraph{P6. Accounting defects discovered during the audit.}
+Beyond the structural issues stated in the problem description, tracing the code revealed logic defects behind the ``accounting discrepancies'':
+\begin{itemize}[nosep]
+  \item \texttt{dropCourse()} in two classes always subtracts a hard-coded 3 units, whatever the course was worth; the other three never adjust units.
+  \item Every \texttt{calculateTuitionOrStipend()} overwrites \texttt{balance}, so re-assessing erases payments already made.
+  \item Option~4 applies a grant and then re-assesses; for Exchange students and Auditors the re-assessment recomputes the balance from scratch and silently discards the discount.
+  \item Courses are matched with \texttt{startsWith()}, so dropping \texttt{IT2} removes \texttt{IT202}.
+  \item Payment validation (\texttt{amount > 0}) exists in only two of five classes; Exchange and TA clearance leave a stale \texttt{cleared = true} after a later hold.
+\end{itemize}
+
+\subsection{Refactoring Objectives and How OOP Solves Them}
+Table~\ref{tab:objectives} maps each problem to the objective and the OOP construct used.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l X X@{}}
+\toprule
+\textbf{Problem} & \textbf{Objective} & \textbf{OOP concept / construct} \\
+\midrule
+P1 Fat interface & Each class promises only what it can do & \emph{Interface segregation}: small capability interfaces (\texttt{Enrollable}, \texttt{Billable}, \texttt{DiscountEligible}, \texttt{GrantEligible}, \texttt{StipendEarner}, \ldots) \\
+P2 Public fields & Protect invariants & \emph{Encapsulation}: \texttt{private} fields, validating constructors and mutators \\
+P3 Duplication & Write each rule once & \emph{Inheritance} and the \emph{Template Method} pattern in abstract \texttt{CourseParticipant} \\
+P4 Conditionals/casts & No crash on any input & \emph{Polymorphism}, \texttt{Class.isInstance}, pattern-matching \texttt{instanceof}, a command map, a factory enum \\
+P5 One file & Modular project & Packages: \texttt{capability}, \texttt{model}, \texttt{service}, \texttt{ui}, \texttt{exception} \\
+P6 Accounting defects & Correct money handling & \emph{Composition}: \texttt{BillingLedger} and \texttt{Enrollment} objects \\
+\bottomrule
+\end{tabularx}
+\caption{Mapping of problems to refactoring objectives.}
+\label{tab:objectives}
+\end{table}
+
+All objectives must be met \emph{without breaking the console behavior}: the program stays pure console Java with the standard JDK and
+runs in an interactive loop until the user exits.

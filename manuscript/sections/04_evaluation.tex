@@ -1,0 +1,94 @@
+\section{System Evaluation}
+
+\subsection{Complexity}
+Table~\ref{tab:metrics} compares the two codebases. The refactored system is larger in raw lines because validation, documentation comments, and the safe input layer were added, but its
+\emph{structural} complexity is lower: no method contains a five-way type chain, and each class has one responsibility.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}l r r@{}}
+\toprule
+\textbf{Metric} & \textbf{Legacy} & \textbf{Refactored (v2)} \\
+\midrule
+Source files & 1 & 29 (plus 1 test) \\
+Packages & 0 (default) & 6 \\
+Total lines (including comments and blanks) & 583 & 1,276 \\
+Interfaces & 1 (8 methods) & 11 capability types (1--4 methods each) \\
+Copies of \texttt{enroll/drop/pay/clearance} logic & 5 & 1 \\
+Public instance fields & 37 & 0 \\
+Downcasts & 3 unguarded + 5 guarded & 0 \\
+Menu dispatch & if/else chain & Command map \\
+Registration dispatch & if/else chain (5 branches) & Factory enum \\
+\bottomrule
+\end{tabular}
+\caption{Size and structure comparison. Totals were counted from the source files.}
+\label{tab:metrics}
+\end{table}
+
+\paragraph{Inheritance depth.} The hierarchy is three levels deep (\texttt{Person}, \texttt{CourseParticipant}, role). This is shallow enough to follow while removing all duplication.
+
+\paragraph{Extensibility.} To add a sixth learner category, a developer creates one subclass of \texttt{CourseParticipant} (implementing \texttt{computeNetCharges()} and optional hooks) and adds one constant to \texttt{PersonType}.
+No existing class or conditional block is modified. A new billing rate is a one-line change in \texttt{FeeSchedule}.
+
+\subsection{Functionality}
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l X l@{}}
+\toprule
+\textbf{Menu option} & \textbf{Result in refactored system} & \textbf{Status} \\
+\midrule
+1 List records & Lists index, role tag, ID, name, detail & Preserved \\
+2 Register & Prompts per role; validates; rejects duplicate IDs & Preserved, stricter \\
+3 Enroll & Enforces unit caps and visa gate; rejects duplicate course & Preserved, stricter \\
+4 Assess \& apply grant & Role-correct prompt (flat / percent / raise); discount persists & Preserved, bug fixed \\
+5 Payment & Updates balance; validated for all roles & Preserved, stricter \\
+6 Record \& clearance & Prints record, then clearance or campus-pass result & Preserved \\
+7 Special update & Thesis, visa, stipend; wrong role gives a message & Preserved, crash fixed \\
+0 Exit & Leaves the loop; also handles closed input & Preserved \\
+\bottomrule
+\end{tabularx}
+\caption{Functional coverage of the seven menu operations plus exit.}
+\end{table}
+
+The 26 automated checks pass, and scripted sessions through all options produced no uncaught exception, including the inputs that crashed the legacy program.
+
+\subsection{Structural Consistency}
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Class kind} & \textbf{Examples} & \textbf{Why this kind} \\
+\midrule
+Abstract class & \texttt{Person}, \texttt{CourseParticipant} & Never instantiated; carries shared state and the template methods \\
+Concrete class & Five roles, \texttt{UniversityRegistry}, \texttt{UniversityConsole} & Real behavior \\
+Interface & \texttt{Enrollable}, \texttt{Billable}, \texttt{DiscountEligible}, \ldots & Capabilities, not state \\
+\texttt{record} & \texttt{Enrollment}, \texttt{ClearanceResult} & Immutable value carriers \\
+\texttt{enum} & \texttt{PersonType} & Closed set of roles plus factory and prompt metadata \\
+\texttt{final} utility class & \texttt{FeeSchedule}, \texttt{Money}, \texttt{Validation} & Constants and pure helpers; private constructor \\
+Exception & \texttt{RuleViolationException} & One consistent error channel \\
+\bottomrule
+\end{tabularx}
+\caption{Class kinds used and the reason for each.}
+\end{table}
+
+Consistency conventions followed throughout: private fields with validated mutators; \texttt{final} where a value must not change; roles share one constructor pattern (call \texttt{super(id, name)}, then validate role fields);
+all messages use the same bracketed tags as the legacy program (\texttt{[ENROLL]}, \texttt{[BILLING]}, \texttt{[CLEARANCE]}, \ldots); and no model class reads or writes the console.
+
+\subsection{Capabilities}
+\begin{itemize}[nosep]
+  \item Eliminates all identified duplication and all unchecked casts.
+  \item Cannot be crashed by invalid menu input.
+  \item Each business rule can be changed in exactly one place.
+  \item The model layer is independent of the console and could be reused behind a different interface.
+\end{itemize}
+
+\subsection{Limitations}\label{sec:limits}
+\begin{itemize}[nosep]
+  \item \textbf{No persistence.} Records live in memory and are lost on exit (as in the legacy system).
+  \item \textbf{\texttt{double} for money.} Fine for a demo; production billing should use \texttt{BigDecimal} to avoid rounding drift.
+  \item \textbf{Index-based selection.} Records are chosen by list position, kept to preserve console behavior; lookup by ID would be safer.
+  \item \textbf{Auditor and the Liskov Substitution Principle.} \texttt{ExternalAuditor} ignores the \texttt{units} argument of \texttt{enrollCourse()}. This is documented and isolated in one hook, but a stricter design would separate credit-bearing and audit-only participants.
+  \item \textbf{Visa as \texttt{String}.} An enum would prevent typos such as ``ACTVE''; free text was kept to match the legacy prompt.
+  \item \textbf{TA remission rule is an assumption.} The legacy code subtracts one month of stipend from tuition; the group kept it as an explicit rule but the true university policy should be confirmed.
+  \item \textbf{No payment history.} Only the running total paid is stored, so there is no per-payment audit trail.
+\end{itemize}
