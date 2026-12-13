@@ -513,7 +513,6 @@ public class UniversityLegacySystem {
                     System.out.println("[ASSESSMENT] Initial Computed Amount: PHP " + initialDue);
                     System.out.print("Apply Grant/Discount? (y/n): ");
                     if (scanner.nextLine().equalsIgnoreCase("y")) {
-                        // Inconsistent parameter behavior exposed to caller!
                         if (entity instanceof GraduateStudent) {
                             System.out.print("Enter flat research grant in PHP: ");
                         } else {
