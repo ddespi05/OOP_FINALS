@@ -1,6 +1,6 @@
 package contracts;
 
 public interface Discountable {
-    void applyDiscount(double rate);
-    double getDiscountRate();
+    void applyDiscount(double amount);
+    double getDiscountAmount();
 }

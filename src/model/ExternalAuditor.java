@@ -4,7 +4,7 @@ import contracts.Discountable;
 
 public class ExternalAuditor extends UniversityEntity implements Discountable {
     private String organization;
-    private double discountRate = 0.0;
+    private double discountAmount = 0.0;
 
     public ExternalAuditor(String id, String fullName, String organization) {
         super(id, fullName);
@@ -39,19 +39,19 @@ public class ExternalAuditor extends UniversityEntity implements Discountable {
     @Override
     public double calculateAssessment() {
         double gross = courses.size() * 2000.0;
-        balance = gross - (gross * discountRate);
+        balance = Math.max(0.0, gross - discountAmount);
         return balance;
     }
 
     @Override
-    public void applyDiscount(double rate) {
-        this.discountRate = rate;
-        System.out.println("[BILLING] Corporate partner discount applied.");
+    public void applyDiscount(double amount) {
+        this.discountAmount = Math.max(0.0, amount);
+        System.out.printf("[BILLING] Corporate partner discount of PHP %.2f applied.%n", this.discountAmount);
     }
 
     @Override
-    public double getDiscountRate() {
-        return discountRate;
+    public double getDiscountAmount() {
+        return discountAmount;
     }
 
     @Override

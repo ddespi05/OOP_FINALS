@@ -49,17 +49,14 @@ public class GraduateStudent extends UniversityEntity implements GrantEligible {
         double ratePerUnit = 2800.0;
         double labAndLibraryFee = 6000.0;
         double gross = (getTotalUnits() * ratePerUnit) + labAndLibraryFee;
-        balance = gross - researchGrant;
-        if (balance < 0) {
-            balance = 0;
-        }
+        balance = Math.max(0.0, gross - researchGrant);
         return balance;
     }
 
     @Override
     public void applyGrant(double amount) {
-        this.researchGrant = amount;
-        System.out.println("[GRANT] Applied research grant of PHP " + amount + " to " + fullName);
+        this.researchGrant = Math.max(0.0, amount);
+        System.out.printf("[GRANT] Applied research grant of PHP %.2f to %s%n", this.researchGrant, fullName);
     }
 
     @Override

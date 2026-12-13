@@ -163,9 +163,9 @@ public class Main {
             grantEligible.applyGrant(amount);
             System.out.printf("[ASSESSMENT] Updated Amount: PHP %.2f%n", entity.calculateAssessment());
         } else if (entity instanceof Discountable discountable) {
-            Double rate = readDouble("Enter discount rate (e.g., 0.20 for 20%): ");
-            if (rate == null) return;
-            discountable.applyDiscount(rate);
+            Double amount = readDouble("Enter discount amount (PHP): ");
+            if (amount == null) return;
+            discountable.applyDiscount(amount);
             System.out.printf("[ASSESSMENT] Updated Amount: PHP %.2f%n", entity.calculateAssessment());
         } else {
             System.out.println("[INFO] This record is not eligible for grants or discounts.");

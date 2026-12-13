@@ -4,7 +4,7 @@ import contracts.Discountable;
 
 public class RegularUndergrad extends UniversityEntity implements Discountable {
     private String program;
-    private double discountRate = 0.0;
+    private double discountAmount = 0.0;
 
     public RegularUndergrad(String id, String fullName, String program) {
         super(id, fullName);
@@ -47,19 +47,19 @@ public class RegularUndergrad extends UniversityEntity implements Discountable {
         double ratePerUnit = 1500.0;
         double miscFee = 4500.0;
         double gross = (getTotalUnits() * ratePerUnit) + miscFee;
-        balance = gross - (gross * discountRate);
+        balance = Math.max(0.0, gross - discountAmount);
         return balance;
     }
 
     @Override
-    public void applyDiscount(double rate) {
-        this.discountRate = rate;
-        System.out.println("[GRANT] Applied " + (rate * 100) + "% discount to " + fullName);
+    public void applyDiscount(double amount) {
+        this.discountAmount = Math.max(0.0, amount);
+        System.out.printf("[GRANT] Applied discount of PHP %.2f to %s%n", this.discountAmount, fullName);
     }
 
     @Override
-    public double getDiscountRate() {
-        return discountRate;
+    public double getDiscountAmount() {
+        return discountAmount;
     }
 
     @Override

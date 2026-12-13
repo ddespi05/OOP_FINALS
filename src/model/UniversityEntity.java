@@ -65,7 +65,7 @@ public abstract class UniversityEntity {
             System.out.println("[ERROR] Invalid payment amount.");
             return;
         }
-        balance -= amount;
+        balance = Math.max(0.0, balance - amount);
         System.out.printf("[BILLING] Payment of PHP %.2f received. Remaining balance: PHP %.2f%n", amount, balance);
     }
 

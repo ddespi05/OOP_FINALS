@@ -5,7 +5,7 @@ import contracts.Discountable;
 public class InternationalExchangeStudent extends UniversityEntity implements Discountable {
     private String homeUniversity;
     private String visaStatus;
-    private double discountRate = 0.0;
+    private double discountAmount = 0.0;
 
     public InternationalExchangeStudent(String id, String fullName, String homeUniversity, String visaStatus) {
         super(id, fullName);
@@ -54,20 +54,20 @@ public class InternationalExchangeStudent extends UniversityEntity implements Di
     public double calculateAssessment() {
         double adminFee = 5000.0;
         double foreignStudentSurcharge = 7500.0;
-        double surchargeAfterDiscount = foreignStudentSurcharge - (foreignStudentSurcharge * discountRate);
-        balance = adminFee + surchargeAfterDiscount;
+        double surchargeAfterDiscount = Math.max(0.0, foreignStudentSurcharge - discountAmount);
+        balance = Math.max(0.0, adminFee + surchargeAfterDiscount);
         return balance;
     }
 
     @Override
-    public void applyDiscount(double rate) {
-        this.discountRate = rate;
-        System.out.println("[GRANT] Applied partner MOU discount to surcharge.");
+    public void applyDiscount(double amount) {
+        this.discountAmount = Math.max(0.0, amount);
+        System.out.printf("[GRANT] Applied partner MOU discount of PHP %.2f to surcharge.%n", this.discountAmount);
     }
 
     @Override
-    public double getDiscountRate() {
-        return discountRate;
+    public double getDiscountAmount() {
+        return discountAmount;
     }
 
     @Override

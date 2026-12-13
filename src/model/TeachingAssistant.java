@@ -39,13 +39,13 @@ public class TeachingAssistant extends UniversityEntity implements StipendEarner
     @Override
     public double calculateAssessment() {
         double grossTuition = (getTotalUnits() * 2800.0) + 6000.0;
-        balance = grossTuition - monthlyStipend;
+        balance = Math.max(0.0, grossTuition - monthlyStipend);
         return balance;
     }
 
     @Override
     public void setMonthlyStipend(double stipend) {
-        this.monthlyStipend = stipend;
+        this.monthlyStipend = Math.max(0.0, stipend);
         System.out.println("[PAYROLL] Updated TA stipend to PHP " + this.monthlyStipend);
     }
 
